@@ -6,14 +6,14 @@
 <title>Elisa MVZT</title>
 <style>
 :root{
-  --bg-main:#f6f2fd;
+  --bg-main:#f8f6fd;
   --card-bg:#ffffff;
-  --border-color:#d8cdf5;
+  --border-color:#e3dbf7;
   --text-primary:#3b2a63;
-  --text-secondary:#8b7bb0;
-  --accent:#a78bfa;
-  --accent-dark:#8b7fe8;
-  --accent-teal:#c4b5fd;
+  --text-secondary:#9b8fbd;
+  --accent:#b7a9f6;
+  --accent-dark:#9a92dc;
+  --accent-teal:#d7cdfb;
   --green:#16a34a;
   --green-bg:#e9f9ee;
   --amber:#b45309;
@@ -79,7 +79,7 @@ body{
 }
 .header{
   display:flex;align-items:center;gap:8px;
-  background:linear-gradient(135deg,#c4b5fd 0%,#a78bfa 100%);
+  background:linear-gradient(135deg,#d7cdfb 0%,#b7a9f6 100%);
   padding:12px 14px;border-radius:12px;
   box-shadow:0 2px 10px rgba(167,139,250,.35);
   margin-bottom:10px;
@@ -187,7 +187,7 @@ body{
 .detail-box .dt-formula{
   font-family:'Consolas',monospace;font-size:11px;color:var(--text-secondary);
   background:#fff;border:1px solid var(--border-color);border-radius:6px;padding:6px 8px;margin:5px 0;
-  line-height:1.6;word-break:break-word;
+  line-height:1.6;white-space:nowrap;overflow-x:auto;word-break:normal;
 }
 .detail-box .dt-result{font-weight:800;font-size:13px;margin-top:4px;}
 .detail-box .dt-result.neg{color:var(--green);}
@@ -200,6 +200,15 @@ body{
 }
 .valid-box .t{font-size:9.5px;color:var(--text-secondary);font-weight:700;}
 .valid-box .v{font-size:14px;font-weight:800;margin-top:2px;}
+.vlist{border:1px solid var(--border-color);border-radius:10px;background:#f7f4fe;padding:2px 12px;}
+.vrow{display:grid;grid-template-columns:1fr auto 66px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border-color);}
+.vrow:last-child{border-bottom:0;}
+.vl{font-size:12px;font-weight:700;color:var(--text-secondary);line-height:1.3;}
+.vl .vc{display:block;font-size:10.5px;font-weight:700;color:var(--text-secondary);opacity:.85;}
+.vv{font-size:17px;font-weight:800;color:var(--accent-dark);text-align:right;}
+.vrow .wash-formula{font-family:'Consolas',monospace;font-size:11px;color:var(--text-secondary);background:#fff;border:1px solid var(--border-color);border-radius:6px;padding:6px 8px;margin-top:8px;line-height:1.6;overflow-x:auto;white-space:nowrap;}
+.wash-formula div{white-space:nowrap;}
+.badge{text-align:center;justify-self:end;min-width:56px;}
 .badge{
   display:inline-block;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:6px;margin-top:4px;
 }
@@ -345,15 +354,21 @@ body{
   <div class="row">
     <div class="field" style="max-width:150px;">
       <label>Jumlah Sampel</label>
-      <input type="number" id="jumSampel" value="22" min="1" oninput="calcReagents()">
+      <input type="number" id="jumSampel" value="22" min="1" oninput="syncFromSampel()">
+    </div>
+    <div class="field" style="max-width:170px;">
+      <label>V2 — Final Volume (µl)</label>
+      <input type="number" id="conjV2" value="" min="1" step="any" oninput="syncFromV2()">
     </div>
   </div>
 
   <div class="note" style="margin-bottom:6px;">Conjugate 10X — nisbah tetap 1:10 (dalam dilution buffer 19)</div>
-  <div class="reagent-out">
+  <div class="reagent-out" onclick="toggleConjFormula()" style="cursor:pointer;">
     <div class="out-box"><div class="val" id="conjConc">-</div><div class="lbl">Konsentrat Conjugate (µl)</div></div>
     <div class="out-box"><div class="val" id="conjBuf">-</div><div class="lbl">Dilution Buffer 19 (µl)</div></div>
   </div>
+  <div class="note" style="margin-top:4px;">👆 Tap kotak conjugate untuk lihat cara kira.</div>
+  <div class="wash-formula" id="conjFormula" style="display:none;"></div>
 
   <div class="row" style="margin-top:10px;">
     <div class="field" style="max-width:220px;"><label>Total Wash Solution</label>
@@ -363,10 +378,12 @@ body{
       </div>
     </div>
   </div>
-  <div class="reagent-out">
+  <div class="reagent-out" onclick="toggleWashFormula()" style="cursor:pointer;">
     <div class="out-box"><div class="val" id="washConc">-</div><div class="lbl">Konsentrat 20x (mL)</div></div>
     <div class="out-box"><div class="val" id="washH2O">-</div><div class="lbl">dH2O (mL)</div></div>
   </div>
+  <div class="note" style="margin-top:4px;">👆 Tap kotak wash untuk lihat cara kira.</div>
+  <div class="wash-formula" id="washFormula" style="display:none;"></div>
 </div>
 
 <div class="card">
@@ -461,19 +478,23 @@ body{
 
 <div class="card">
   <h2>Validasi Kawalan</h2>
-  <div class="valid-grid">
-    <div class="valid-box">
-      <div class="t">Mean ODpc</div>
-      <div class="v" id="meanPc">-</div>
+  <div class="vlist">
+    <div class="vrow">
+      <div class="vl">Mean ODpc<span class="vc">(&gt; 0.350)</span></div>
+      <div class="vv" id="meanPc">-</div>
       <div class="badge" id="badgePc">-</div>
     </div>
-    <div class="valid-box">
-      <div class="t">Mean ODnc</div>
-      <div class="v" id="meanNc">-</div>
+    <div class="vrow">
+      <div class="vl">Mean ODnc</div>
+      <div class="vv" id="meanNc">-</div>
+      <div class="badge" style="visibility:hidden;">-</div>
+    </div>
+    <div class="vrow">
+      <div class="vl">Mean ODpc / ODnc<span class="vc">(&gt; 3)</span></div>
+      <div class="vv" id="ratioVal">-</div>
       <div class="badge" id="badgeRatio">-</div>
     </div>
   </div>
-  <div class="note">Syarat: ODpc &gt; 0.350 dan ODpc / ODnc &gt; 3</div>
 </div>
 
 <div class="card">
@@ -633,13 +654,47 @@ function setConjMode(mode){
   document.getElementById('tgConj20').classList.toggle('active', mode===20);
   calcReagents();
 }
+let washFormulaOpen = false;
+function toggleWashFormula(){ washFormulaOpen = !washFormulaOpen; calcReagents(); }
+let conjFormulaOpen = false;
+let _cj = null;
+function toggleConjFormula(){
+  conjFormulaOpen = !conjFormulaOpen;
+  renderConjFormula();
+}
+function renderConjFormula(){
+  const el = document.getElementById('conjFormula');
+  if(!el) return;
+  if(!conjFormulaOpen || !_cj || !_cj.V){ el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<div>M1V1 = M2V2</div>'
+    + '<div>V1 = (M2 × V2) / M1 = (1x × '+_cj.V.toFixed(0)+' µl) / '+_cj.m1+'x = '+_cj.conc.toFixed(0)+' µl</div>'
+    + '<div>Buffer = V2 − V1 = '+_cj.V.toFixed(0)+' − '+_cj.conc.toFixed(0)+' = '+_cj.buf.toFixed(0)+' µl</div>';
+  let fs = 11; el.style.fontSize = fs+'px';
+  while(el.scrollWidth > el.clientWidth && fs > 8){ fs -= 0.5; el.style.fontSize = fs+'px'; }
+}
+// Jumlah Sampel <-> V2 (final volume) saling kira: V2 = sampel x 100 ul
+function syncFromSampel(){
+  const n = parseFloat(document.getElementById('jumSampel').value) || 0;
+  document.getElementById('conjV2').value = n ? +(n*100).toFixed(2) : '';
+  calcReagents();
+}
+function syncFromV2(){
+  const v2 = parseFloat(document.getElementById('conjV2').value) || 0;
+  document.getElementById('jumSampel').value = v2 ? +(v2/100).toFixed(2) : '';
+  calcReagents();
+}
 function calcReagents(){
   const n = parseFloat(document.getElementById('jumSampel').value) || 0;
-  const V = n*100; // ul total volume needed
+  const v2El = document.getElementById('conjV2');
+  if(!v2El.value) v2El.value = n ? +(n*100).toFixed(2) : '';
+  const V = parseFloat(v2El.value) || 0; // V2 = final volume (ul), auto = sampel x 100 ul
   const conc = conjMode>0 ? V/conjMode : 0;
   const buf = V-conc;
   document.getElementById('conjConc').textContent = conc? conc.toFixed(0):'-';
   document.getElementById('conjBuf').textContent = buf? buf.toFixed(0):'-';
+  _cj = {m1:conjMode, V:V, conc:conc, buf:buf};
+  renderConjFormula();
 
   const nw = parseFloat(document.getElementById('washInput').value) || 0;
   const Vw = nw*(parseFloat(document.getElementById('washUnit').value)||1); // jumlah mL
@@ -647,6 +702,17 @@ function calcReagents(){
   const h2o = Vw-concW;
   document.getElementById('washConc').textContent = concW? concW.toFixed(2):'-';
   document.getElementById('washH2O').textContent = h2o? h2o.toFixed(2):'-';
+
+  // Cara kira: M1V1 = M2V2 (konsentrat 20x -> 1x)
+  const wf = document.getElementById('washFormula');
+  if(Vw>0 && washFormulaOpen){
+    wf.style.display = 'block';
+    wf.innerHTML = '<div>M1V1 = M2V2</div>'
+      + '<div>V1 = (M2 × V2) / M1 = (1x × '+Vw.toFixed(0)+' mL) / 20x = '+concW.toFixed(2)+' mL</div>'
+      + '<div>dH2O = V2 − V1 = '+Vw.toFixed(0)+' − '+concW.toFixed(2)+' = '+h2o.toFixed(2)+' mL</div>';
+    let fs = 11; wf.style.fontSize = fs+'px';
+    while(wf.scrollWidth > wf.clientWidth && fs > 8){ fs -= 0.5; wf.style.fontSize = fs+'px'; }
+  } else { wf.style.display = 'none'; }
 }
 calcReagents();
 
@@ -816,6 +882,20 @@ function exportPrint(){
     return {text: sp.toFixed(2)+' ('+label+')', cls};
   });
 
+  const resTable = buildPrintTable((r,c)=>{
+    const el = document.getElementById(`w_${ROWS[r]}${c}`);
+    const od = el && el.value!=='' ? parseFloat(el.value) : null;
+    if(od===null || _meanPc===null || _meanNc===null || _meanPc===_meanNc){
+      return {text:'–'};
+    }
+    const sp = (od-_meanNc)/(_meanPc-_meanNc)*100;
+    let label, cls;
+    if(sp<=50){label='Neg';cls='';}
+    else if(sp<60){label='Dbt';cls='dbt';}
+    else {label='Pos';cls='pos';}
+    return {text: label, cls};
+  });
+
   const bodyContent = `
     <h1>EIA ELISA — Keputusan Ujian</h1>
     <div class="pmeta">
@@ -831,6 +911,8 @@ function exportPrint(){
     ${odTable}
     <h2>Plat S/P%</h2>
     ${spTable}
+    <h2>Plat Keputusan</h2>
+    ${resTable}
     <div class="pmeta" style="margin-top:2px;">N = Negatif (≤50%) &nbsp; D = Doubtful (50–60%, tebal) &nbsp; P = Positif (≥60%, tebal)</div>
   `;
 
@@ -1098,10 +1180,10 @@ function showSpDetail(r, c){
   box.style.display = 'block';
   box.innerHTML = `
     ${head}
-    <div class="dt-formula">S/P% = (OD − ODnc) / (ODpc − ODnc) × 100
-= (${od.toFixed(4)} − ${_meanNc.toFixed(4)}) / (${_meanPc.toFixed(4)} − ${_meanNc.toFixed(4)}) × 100
-= ${sp.toFixed(2)}%</div>
+    <div class="dt-formula"><div>S/P% = (OD − ODnc) / (ODpc − ODnc) × 100</div><div>= (${od.toFixed(4)}−${_meanNc.toFixed(4)})/(${_meanPc.toFixed(4)}−${_meanNc.toFixed(4)})×100 = ${sp.toFixed(2)}%</div></div>
     <div class="dt-result ${cls}">Keputusan: ${cat}</div>`;
+  const _fe = box.querySelector('.dt-formula');
+  if(_fe){ let _fs = 13; _fe.style.fontSize = _fs+'px'; while(_fe.scrollWidth > _fe.clientWidth && _fs > 8){ _fs -= 0.5; _fe.style.fontSize = _fs+'px'; } }
 }
 
 function recalc(){
@@ -1126,7 +1208,7 @@ function recalc(){
   let valid = true;
   if(meanPc!==null){
     const ok = meanPc>0.35;
-    badgePc.textContent = ok?'ODpc OK':'ODpc NOT OK';
+    badgePc.textContent = ok?'OK':'NOT OK';
     badgePc.className = 'badge '+(ok?'ok':'notok');
     if(!ok) valid=false;
   } else { badgePc.textContent='-'; badgePc.className='badge'; }
@@ -1134,10 +1216,11 @@ function recalc(){
   if(meanPc!==null && meanNc!==null && meanNc!==0){
     const ratio = meanPc/meanNc;
     const ok = ratio>3;
-    badgeRatio.textContent = ok? `Ratio OK (${ratio.toFixed(1)})` : `Ratio NOT OK (${ratio.toFixed(1)})`;
+    document.getElementById('ratioVal').textContent = ratio.toFixed(2);
+    badgeRatio.textContent = ok? 'OK' : 'NOT OK';
     badgeRatio.className = 'badge '+(ok?'ok':'notok');
     if(!ok) valid=false;
-  } else { badgeRatio.textContent='-'; badgeRatio.className='badge'; }
+  } else { document.getElementById('ratioVal').textContent='-'; badgeRatio.textContent='-'; badgeRatio.className='badge'; }
 
   document.getElementById('warnBanner').classList.toggle('show', (meanPc!==null && meanNc!==null && !valid));
 
