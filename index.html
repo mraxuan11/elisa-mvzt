@@ -320,6 +320,7 @@ body{
       <option value="nspfmd">Idvet NSP-FMD</option>
       <option value="eia">Idvet EIA</option>
       <option value="ahs">Idvet AHS</option>
+      <option value="qfever">Idvet Q Fever</option>
     </select>
   </div>
 </div>
@@ -363,6 +364,11 @@ body{
     </div>
   </div>
 
+  <label style="display:block;font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">Jenis Sampel</label>
+  <div class="toggle-group">
+    <div class="toggle-btn active" id="tgIndiv" onclick="setSampleMode(false)">Serum Individu</div>
+    <div class="toggle-btn" id="tgPool" onclick="setSampleMode(true)">Pool (≤10 serum)</div>
+  </div>
   <div class="toggle-group">
     <div class="toggle-btn active" id="tgConj10" onclick="setConjMode(10)">1:10 (45 min)</div>
     <div class="toggle-btn" id="tgConj20" onclick="setConjMode(20)">1:20 (overnight)</div>
@@ -401,7 +407,7 @@ body{
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">190 µl dilution buffer 2 ke semua well</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl kawalan positif ke A1 dan B1</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl kawalan negatif ke C1 dan D1</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl setiap sampel ke well yang tinggal</div></div>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text" id="sopSample">10 µl setiap sampel ke well yang tinggal</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 45 min pada 21°C <span class="sop-sub">(± 4 min, 21 ± 5°C; overnight 16–20 jam hanya untuk serum individu)</span>
       <div class="timer-box" id="timerBox45" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp45">45:00</div>
@@ -507,9 +513,9 @@ body{
     <div class="plate" id="spPlateGrid"></div>
   </div>
   <div class="legend">
-    <span><span class="dot" style="background:var(--green);"></span>Negatif ≤110%</span>
-    <span><span class="dot" style="background:var(--amber);"></span>Doubtful 110–120%</span>
-    <span><span class="dot" style="background:var(--red);"></span>Positif ≥120%</span>
+    <span><span class="dot" style="background:var(--green);"></span><span id="legNeg">Negatif ≤110%</span></span>
+    <span id="legDbtWrap"><span class="dot" style="background:var(--amber);"></span><span id="legDbt">Doubtful 110–120%</span></span>
+    <span><span class="dot" style="background:var(--red);"></span><span id="legPos">Positif ≥120%</span></span>
   </div>
   <div id="spDetail" class="detail-box" style="display:none;"></div>
   <div class="note">👆 Tap mana-mana well untuk lihat pengiraan.</div>
@@ -534,7 +540,7 @@ body{
     <div class="sum-box dbt"><div class="n" id="cntDbt">0</div><div class="l">DOUBTFUL</div></div>
     <div class="sum-box pos"><div class="n" id="cntPos">0</div><div class="l">POSITIF</div></div>
   </div>
-  <div class="note">S/P % ≤ 110 Negatif · 110–120 Doubtful · ≥ 120 Positif</div>
+  <div class="note" id="spNote">S/P % ≤ 110 Negatif · 110–120 Doubtful · ≥ 120 Positif</div>
 </div>
 
 </div><!-- /col-right -->
@@ -553,7 +559,8 @@ function switchElisaModule(){
     brucella: 'index.html',
     nspfmd: 'nspfmd.html',
     eia: 'eia.html',
-    ahs: 'ahs.html'
+    ahs: 'ahs.html',
+    qfever: 'qfever.html'
   };
   if(fileMap[val]){
     window.location.href = fileMap[val];
@@ -652,6 +659,46 @@ for(let r=0;r<8;r++){
 }
 resGrid.innerHTML = resHtml;
 
+// ===== Mod sampel: serum individu atau pool (sehingga 10 serum lembu) =====
+let samplePool = false;
+function classify(sp){
+  if(samplePool){
+    if(sp<=20) return {key:'neg', cat:'Negatif', short:'Neg', letter:'N'};
+    return {key:'pos', cat:'Positif', short:'Pos', letter:'P'};
+  }
+  if(sp<=110) return {key:'neg', cat:'Negatif', short:'Neg', letter:'N'};
+  if(sp<120)  return {key:'dbt', cat:'Doubtful', short:'Dbt', letter:'D'};
+  return {key:'pos', cat:'Positif', short:'Pos', letter:'P'};
+}
+function legendItems(){
+  return samplePool ? ['Negatif ≤20%', null, 'Positif >20%'] : ['Negatif ≤110%','Doubtful 110–120%','Positif ≥120%'];
+}
+function printLegend(){
+  return samplePool
+    ? 'N = Negatif (≤20%) &nbsp; P = Positif (&gt;20%)'
+    : 'N = Negatif (≤110%) &nbsp; D = Doubtful (110–120%) &nbsp; P = Positif (≥120%)';
+}
+function updateSampleUi(){
+  const it = legendItems();
+  document.getElementById('legNeg').textContent = it[0];
+  document.getElementById('legPos').textContent = it[2];
+  document.getElementById('legDbt').textContent = it[1] || '';
+  document.getElementById('legDbtWrap').style.display = it[1] ? '' : 'none';
+  document.getElementById('spNote').textContent = 'S/P% — ' + (samplePool ? 'Pool (≤10 serum lembu, inkubasi pendek): ' : 'Serum individu: ') + it.filter(Boolean).join(' · ');
+  const e = document.getElementById('sopSample');
+  if(e) e.textContent = samplePool ? '10 µl setiap pool (gabungan sehingga 10 serum lembu) ke well yang tinggal' : '10 µl setiap sampel ke well yang tinggal';
+  const t20 = document.getElementById('tgConj20');
+  t20.style.opacity = samplePool ? '.4' : '';
+  t20.style.pointerEvents = samplePool ? 'none' : '';
+}
+function setSampleMode(pool){
+  samplePool = pool;
+  document.getElementById('tgIndiv').classList.toggle('active', !pool);
+  document.getElementById('tgPool').classList.toggle('active', pool);
+  if(pool && conjMode!==10) setConjMode(10); // pool: inkubasi pendek sahaja (1:10, 45 min)
+  updateSampleUi();
+  recalc();
+}
 let conjMode = 10;
 function setConjMode(mode){
   conjMode = mode;
@@ -880,11 +927,9 @@ function exportPrint(){
       return {text:'–'};
     }
     const sp = (od-_meanNc)/(_meanPc-_meanNc)*100;
-    let label, cls;
-    if(sp<=110){label='N';cls='';}
-    else if(sp<120){label='D';cls='dbt';}
-    else {label='P';cls='pos';}
-    return {text: sp.toFixed(2)+' ('+label+')', cls};
+    const _k = classify(sp);
+    const cls = _k.key==='neg' ? '' : (_k.key==='dbt' ? 'dbt' : 'pos');
+    return {text: sp.toFixed(2)+' ('+_k.letter+')', cls};
   });
 
   const resTable = buildPrintTable((r,c)=>{
@@ -894,17 +939,15 @@ function exportPrint(){
       return {text:'–'};
     }
     const sp = (od-_meanNc)/(_meanPc-_meanNc)*100;
-    let label, cls;
-    if(sp<=110){label='Neg';cls='';}
-    else if(sp<120){label='Dbt';cls='dbt';}
-    else {label='Pos';cls='pos';}
-    return {text: label, cls};
+    const _k = classify(sp);
+    const cls = _k.key==='neg' ? '' : (_k.key==='dbt' ? 'dbt' : 'pos');
+    return {text: _k.short, cls};
   });
 
   const bodyContent = `
     <h1>Brucella ELISA — Keputusan Ujian</h1>
     <div class="pmeta">
-      <b>Ujian:</b> ID.vet Screen Brucellosis Serum (indirect)<br>
+      <b>Ujian:</b> ID.vet Screen Brucellosis Serum (indirect) &nbsp; <b>Sampel:</b> ${samplePool ? 'Pool (≤10 serum)' : 'Serum individu'}<br>
       <b>Tarikh Ujian:</b> ${tarikh} &nbsp;&nbsp; <b>No Kes:</b> ${noKes}<br>
       <b>Mean ODpc:</b> ${_meanPc!==null?_meanPc.toFixed(4):'-'} &nbsp;&nbsp;
       <b>Mean ODnc:</b> ${_meanNc!==null?_meanNc.toFixed(4):'-'} &nbsp;&nbsp;
@@ -918,7 +961,7 @@ function exportPrint(){
     ${spTable}
     <h2>Plat Keputusan</h2>
     ${resTable}
-    <div class="pmeta" style="margin-top:2px;">N = Negatif (≤110%) &nbsp; D = Doubtful (110–120%) &nbsp; P = Positif (≥120%)</div>
+    <div class="pmeta" style="margin-top:2px;">${printLegend()}</div>
   `;
 
   const printDoc = `<!DOCTYPE html>
@@ -1177,10 +1220,9 @@ function showSpDetail(r, c){
   }
 
   const sp = (od-_meanNc)/(_meanPc-_meanNc)*100;
-  let cat, cls;
-  if(sp<=110){cat='Negatif';cls='neg';}
-  else if(sp<120){cat='Doubtful';cls='dbt';}
-  else {cat='Positif';cls='pos';}
+  const _k = classify(sp);
+  const cat = _k.cat;
+  const cls = _k.key;
 
   box.style.display = 'block';
   box.innerHTML = `
@@ -1251,19 +1293,19 @@ function recalc(){
       if(od===null) continue;
       if(meanPc===null || meanNc===null || meanPc===meanNc) continue;
       const sp = (od-meanNc)/(meanPc-meanNc)*100;
-      let cat, cls;
-      if(sp<=110){cat='Negatif';cls='res-neg';neg++;}
-      else if(sp<120){cat='Doubtful';cls='res-dbt';dbt++;}
-      else {cat='Positif';cls='res-pos';pos++;}
+      const _k = classify(sp);
+      const cat = _k.cat;
+      const cls = 'res-'+_k.key;
+      if(_k.key==='neg') neg++; else if(_k.key==='dbt') dbt++; else pos++;
       results.push({sn, well:`${ROWS[r]}${c}`, od, sp, cat, cls});
       if(spCell){
-        const spCls = sp<=110?'neg':(sp<120?'dbt':'pos');
+        const spCls = _k.key;
         spCell.className = 'sp-well '+spCls;
         spCell.innerHTML = `${sp.toFixed(2)}<div class="sn">#${sn}</div>`;
       }
       if(resCell){
-        const spCls = sp<=110?'neg':(sp<120?'dbt':'pos');
-        const shortCat = sp<=110?'Neg':(sp<120?'Dbt':'Pos');
+        const spCls = _k.key;
+        const shortCat = _k.short;
         resCell.className = 'sp-well '+spCls;
         resCell.innerHTML = `${shortCat}<div class="sn">#${sn}</div>`;
       }
