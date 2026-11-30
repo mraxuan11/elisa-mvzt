@@ -319,6 +319,7 @@ body{
       <option value="brucella">Idvet Brucella</option>
       <option value="nspfmd" selected>Idvet NSP-FMD</option>
       <option value="eia">Idvet EIA</option>
+      <option value="ahs">Idvet AHS</option>
     </select>
   </div>
 </div>
@@ -365,7 +366,7 @@ body{
   <div class="note" style="margin-top:0;margin-bottom:6px;">Conjugate Dilution — nisbah tetap 1:10 (dalam dilution buffer 13)</div>
   <div class="reagent-out" onclick="toggleConjFormula()" style="cursor:pointer;">
     <div class="out-box"><div class="val" id="conjConc">-</div><div class="lbl">Konsentrat Conjugate (µl)</div></div>
-    <div class="out-box"><div class="val" id="conjBuf">-</div><div class="lbl">Dilution Buffer 3 (µl)</div></div>
+    <div class="out-box"><div class="val" id="conjBuf">-</div><div class="lbl">Dilution Buffer 13 (µl)</div></div>
   </div>
   <div class="note" style="margin-top:4px;">👆 Tap kotak conjugate untuk lihat cara kira.</div>
   <div class="wash-formula" id="conjFormula" style="display:none;"></div>
@@ -398,7 +399,7 @@ body{
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">30 µl kawalan positif ke A1 dan B1 <span class="sop-sub">(atau 10 µl jika overnight)</span></div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">30 µl kawalan negatif ke C1 dan D1 <span class="sop-sub">(atau 10 µl jika overnight)</span></div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">30 µl setiap sampel ke well yang tinggal <span class="sop-sub">(atau 10 µl jika overnight)</span></div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 2 jam pada 37°C <span class="sop-sub">(atau overnight pada 21°C)</span>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 2 jam pada 37°C <span class="sop-sub">(± 10 min, 37 ± 3°C; atau overnight 16–20 jam pada 21 ± 5°C)</span>
       <div class="timer-box" id="timerBox120" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp120">2:00:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('120',120*60)">Mula</button>
@@ -412,7 +413,7 @@ body{
     <div class="sop-group-title">Conjugate</div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Sediakan conjugate 1/10 dalam dilution buffer 13</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">100 µl conjugate ke semua well</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 30 min pada 21°C
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 30 min pada 21°C <span class="sop-sub">(± 3 min)</span>
       <div class="timer-box" id="timerBox30" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp30">30:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('30',30*60)">Mula</button>
@@ -425,7 +426,7 @@ body{
   <div class="sop-group">
     <div class="sop-group-title">Substrat & Reader</div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">100 µl Substrate Solution</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 15 min pada 21°C <span class="sop-sub">(dalam gelap)</span>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 15 min pada 21°C <span class="sop-sub">(± 2 min, dalam gelap)</span>
       <div class="timer-box" id="timerBox15" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp15">15:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('15',15*60)">Mula</button>
@@ -490,7 +491,7 @@ body{
       <div class="badge" id="badgePc">-</div>
     </div>
     <div class="vrow">
-      <div class="vl">Mean ODpc / ODnc<span class="vc">(&lt; 3)</span></div>
+      <div class="vl">Mean ODpc / ODnc<span class="vc">(&lt; 0.3)</span></div>
       <div class="vv" id="ratioVal">-</div>
       <div class="badge" id="badgeRatio">-</div>
     </div>
@@ -545,7 +546,8 @@ function switchElisaModule(){
   const fileMap = {
     brucella: 'index.html',
     nspfmd: 'nspfmd.html',
-    eia: 'eia.html'
+    eia: 'eia.html',
+    ahs: 'ahs.html'
   };
   if(fileMap[val]){
     window.location.href = fileMap[val];
@@ -1201,7 +1203,7 @@ function recalc(){
 
   if(meanPc!==null && meanNc!==null && meanNc!==0){
     const ratio = meanPc/meanNc;
-    const ok = ratio<3;
+    const ok = ratio<0.3;
     document.getElementById('ratioVal').textContent = ratio.toFixed(2);
     badgeRatio.textContent = ok? 'OK' : 'NOT OK';
     badgeRatio.className = 'badge '+(ok?'ok':'notok');

@@ -319,6 +319,7 @@ body{
       <option value="brucella">Idvet Brucella</option>
       <option value="nspfmd">Idvet NSP-FMD</option>
       <option value="eia">Idvet EIA</option>
+      <option value="ahs">Idvet AHS</option>
     </select>
   </div>
 </div>
@@ -401,34 +402,34 @@ body{
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl kawalan positif ke A1 dan B1</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl kawalan negatif ke C1 dan D1</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">10 µl setiap sampel ke well yang tinggal</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 45 min pada 21°C <span class="sop-sub">(atau overnight pada 21°C)</span>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 45 min pada 21°C <span class="sop-sub">(± 4 min, 21 ± 5°C; overnight 16–20 jam hanya untuk serum individu)</span>
       <div class="timer-box" id="timerBox45" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp45">45:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('45',45*60)">Mula</button>
         <button class="timer-btn reset" onclick="event.stopPropagation();resetTimer('45',45*60)">Reset</button>
       </div>
     </div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Basuh 3x dengan 300 µl</div></div>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Basuh 3x dengan ≥300 µl</div></div>
   </div>
 
   <div class="sop-group">
     <div class="sop-group-title">Conjugate</div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Sediakan conjugate 1:10 (45min) atau 1:20 (overnight) — buffer 3</div></div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">100 µl conjugate ke semua well</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 30 min pada 21°C
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 30 min pada 21°C <span class="sop-sub">(± 3 min)</span>
       <div class="timer-box" id="timerBox30" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp30">30:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('30',30*60)">Mula</button>
         <button class="timer-btn reset" onclick="event.stopPropagation();resetTimer('30',30*60)">Reset</button>
       </div>
     </div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Basuh 3x dengan 300 µl</div></div>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Basuh 3x dengan ≥300 µl</div></div>
   </div>
 
   <div class="sop-group">
     <div class="sop-group-title">Substrat & Reader</div>
     <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">100 µl Substrate Solution</div></div>
-    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 15 min pada 21°C <span class="sop-sub">(dalam gelap)</span>
+    <div class="sop-item" onclick="toggleSop(this)"><div class="sop-check-col"><div class="sop-check"></div></div><div class="sop-text">Tutup & inkubat 15 min pada 21°C <span class="sop-sub">(± 2 min, dalam gelap)</span>
       <div class="timer-box" id="timerBox15" onclick="event.stopPropagation()">
         <div class="timer-display" id="timerDisp15">15:00</div>
         <button class="timer-btn" onclick="event.stopPropagation();toggleTimer('15',15*60)">Mula</button>
@@ -551,7 +552,8 @@ function switchElisaModule(){
   const fileMap = {
     brucella: 'index.html',
     nspfmd: 'nspfmd.html',
-    eia: 'eia.html'
+    eia: 'eia.html',
+    ahs: 'ahs.html'
   };
   if(fileMap[val]){
     window.location.href = fileMap[val];

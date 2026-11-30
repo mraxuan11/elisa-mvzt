@@ -319,6 +319,7 @@ body{
       <option value="brucella">Idvet Brucella</option>
       <option value="nspfmd">Idvet NSP-FMD</option>
       <option value="eia" selected>Idvet EIA</option>
+      <option value="ahs">Idvet AHS</option>
     </select>
   </div>
 </div>
@@ -548,7 +549,8 @@ function switchElisaModule(){
   const fileMap = {
     brucella: 'index.html',
     nspfmd: 'nspfmd.html',
-    eia: 'eia.html'
+    eia: 'eia.html',
+    ahs: 'ahs.html'
   };
   if(fileMap[val]){
     window.location.href = fileMap[val];
