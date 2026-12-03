@@ -311,8 +311,12 @@ body{
 .warn-banner.show{display:block;}
 .sp-well.ctrl{flex-direction:column;line-height:1.15;}
 .sp-well .cv{font-size:10px;font-weight:700;color:var(--text-secondary);}
-.sp-well.ctrl.ctrl-pc{background:var(--red-bg);color:var(--red);}
-.sp-well.ctrl.ctrl-nc{background:var(--green-bg);color:var(--green);}
+.well.pc .tag,.well.nc .tag{top:3px;font-size:8.5px;font-weight:700;padding:0;line-height:1;background:none;pointer-events:none;}
+.well.pc .tag{color:var(--red);}
+.well.nc .tag{color:var(--green);}
+.well.pc input,.well.nc input{padding-top:10px;padding-bottom:0;}
+.sp-well.ctrl.ctrl-pc{background:var(--red-bg);color:var(--red);border:1px solid #f3b8b8;}
+.sp-well.ctrl.ctrl-nc{background:var(--green-bg);color:var(--green);border:1px solid #a7e3bb;}
 .sp-well.ctrl-pc .cv,.sp-well.ctrl-nc .cv{color:inherit;}
 </style>
 </head>
@@ -351,6 +355,7 @@ body{
   <div class="row">
     <div class="field"><label>Tarikh</label><input type="date" id="tarikh"></div>
     <div class="field"><label>No Kes</label><input type="text" id="noKes" placeholder="cth: 123/2026"></div>
+    <div class="field"><label>Nama Pegawai</label><input type="text" id="namaPegawai" placeholder="nama pegawai"></div>
   </div>
 </div>
 
@@ -852,9 +857,18 @@ function formatTarikhForFilename(v){
 }
 
 
+// Nama pegawai: diingat dalam browser supaya tak perlu taip semula
+(function(){
+  const el = document.getElementById('namaPegawai');
+  if(!el) return;
+  try{ el.value = localStorage.getItem('elisaNamaPegawai') || ''; }catch(e){}
+  el.addEventListener('input', ()=>{ try{ localStorage.setItem('elisaNamaPegawai', el.value); }catch(e){} });
+})();
+
 function exportPrint(){
   const tarikh = formatTarikhForFilename(document.getElementById('tarikh').value) || '-';
   const noKes = document.getElementById('noKes').value || '-';
+  const namaPegawai = document.getElementById('namaPegawai').value.trim() || '-';
 
   const tarikhFile = formatTarikhForFilename(document.getElementById('tarikh').value);
   const printTitle = tarikhFile ? `AHS ELISA - ${tarikhFile}` : 'AHS ELISA';
@@ -903,7 +917,7 @@ function exportPrint(){
     <h1>AHS ELISA — Keputusan Ujian</h1>
     <div class="pmeta">
       <b>Ujian:</b> ID.vet African Horse Sickness Indirect (AHS)<br>
-      <b>Tarikh Ujian:</b> ${tarikh} &nbsp;&nbsp; <b>No Kes:</b> ${noKes}<br>
+      <b>Tarikh Ujian:</b> ${tarikh} &nbsp;&nbsp; <b>No Kes:</b> ${noKes} &nbsp;&nbsp; <b>Nama Pegawai:</b> ${namaPegawai}<br>
       <b>Mean ODpc:</b> ${_meanPc!==null?_meanPc.toFixed(4):'-'} &nbsp;&nbsp;
       <b>Mean ODnc:</b> ${_meanNc!==null?_meanNc.toFixed(4):'-'} &nbsp;&nbsp;
       <b>Negatif:</b> ${document.getElementById('cntNeg').textContent} &nbsp;
