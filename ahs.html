@@ -468,7 +468,7 @@ body{
   <div class="row" style="margin-top:6px;margin-bottom:0;">
     <div class="field" style="max-width:170px;">
       <label>Bacaan Sehingga (Well)</label>
-      <input type="text" id="lastWell" placeholder="cth: C6 atau 6C" style="text-transform:uppercase;" oninput="applyLastWellLimit()">
+      <input type="text" id="lastWell" placeholder="cth: 6C" style="text-transform:uppercase;" oninput="applyLastWellLimit()">
     </div>
   </div>
   <div class="note">Reader baca ikut lajur (1A→1H, 2A→2H...). Isi well terakhir yang ada bacaan sebenar — baki (baseline/noise) akan diabaikan bila muat naik CSV atau paste.</div>
@@ -851,6 +851,7 @@ function formatTarikhForFilename(v){
   return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
+
 function exportPrint(){
   const tarikh = formatTarikhForFilename(document.getElementById('tarikh').value) || '-';
   const noKes = document.getElementById('noKes').value || '-';
@@ -1000,15 +1001,24 @@ function playBeep(){
   const ctx = getAlarmCtx();
   if(!ctx) return;
   try{
-    for(let i=0;i<3;i++){
-      const t = ctx.currentTime + i*0.35;
+    // pemampat + kekuatan penuh supaya bunyi sangat kuat tanpa pecah
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -24; comp.knee.value = 12; comp.ratio.value = 12;
+    comp.attack.value = 0.003; comp.release.value = 0.1;
+    const master = ctx.createGain(); master.gain.value = 1.0;
+    comp.connect(master); master.connect(ctx.destination);
+    for(let i=0;i<6;i++){
+      const t = ctx.currentTime + i*0.22;
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.3, t);
-      osc.start(t);
-      osc.stop(t + 0.25);
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = (i%2===0) ? 1568 : 1175; // dua nada selang-seli, lebih menyengat
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(1.0, t+0.01);
+      g.gain.setValueAtTime(1.0, t+0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+      osc.connect(g); g.connect(comp);
+      osc.start(t); osc.stop(t+0.2);
     }
   }catch(e){ /* audio not available, ignore */ }
 }
