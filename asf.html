@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b7a9f6">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Elisa MVZT</title>
 <style>
 :root{
@@ -894,6 +898,7 @@ function exportPrint(){
   const tarikh = formatTarikhForFilename(document.getElementById('tarikh').value) || '-';
   const noKes = document.getElementById('noKes').value || '-';
   const namaPegawai = document.getElementById('namaPegawai').value.trim() || '-';
+  const invalid = isTestInvalid();
 
   const tarikhFile = formatTarikhForFilename(document.getElementById('tarikh').value);
   const printTitle = tarikhFile ? `ASF ELISA - ${tarikhFile}` : 'ASF ELISA';
@@ -911,6 +916,7 @@ function exportPrint(){
   }, getCtrlOd);
 
   const spTable = buildPrintTable((r,c)=>{
+    if(invalid) return {text:'–'};
     const el = document.getElementById(`w_${ROWS[r]}${c}`);
     const od = el && el.value!=='' ? parseFloat(el.value) : null;
     if(od===null || _meanPc===null || _meanNc===null || _meanPc===_meanNc){
@@ -920,7 +926,7 @@ function exportPrint(){
     const _k = classify(sp);
     const cls = _k.key==='neg' ? '' : (_k.key==='dbt' ? 'dbt' : 'pos');
     return {text: sp.toFixed(2)+' ('+_k.letter+')', cls};
-  }, (r,c)=>{ const v=ctrlSp(r,c); return v===null?'':v.toFixed(2); });
+  }, (r,c)=>{ if(invalid) return ''; const v=ctrlSp(r,c); return v===null?'':v.toFixed(2); });
 
   const resTable = buildPrintTable((r,c)=>{
     const el = document.getElementById(`w_${ROWS[r]}${c}`);
@@ -939,6 +945,7 @@ function exportPrint(){
     <div class="pmeta">
       <b>Ujian:</b> ID.vet African Swine Fever Indirect &nbsp; <b>Sampel:</b> ${SAMPLE_NAMES[sampleType]}<br>
       <b>Tarikh Ujian:</b> ${tarikh} &nbsp;&nbsp; <b>No Kes:</b> ${noKes} &nbsp;&nbsp; <b>Nama Pegawai:</b> ${namaPegawai}<br>
+      ${invalid?'<b>UJIAN TIDAK SAH — keputusan tidak dipaparkan.</b><br>':''}
       <b>Mean ODpc:</b> ${_meanPc!==null?_meanPc.toFixed(4):'-'} &nbsp;&nbsp;
       <b>Mean ODnc:</b> ${_meanNc!==null?_meanNc.toFixed(4):'-'} &nbsp;&nbsp;
       <b>Negatif:</b> ${document.getElementById('cntNeg').textContent} &nbsp;
@@ -1207,6 +1214,12 @@ function showSpDetail(r, c){
   const box = document.getElementById('spDetail');
   const head = `<div class="dt-head"><div class="dt-title">Well ${well} — Sampel #${sn}</div><div class="dt-close" onclick="closeSpDetail()">✕</div></div>`;
 
+  if(isTestInvalid()){
+    box.style.display = 'block';
+    box.innerHTML = `${head}<div style="color:var(--red);font-weight:700;">Ujian TIDAK SAH — keputusan tidak dipaparkan. Semak semula kawalan.</div>`;
+    return;
+  }
+
   if(isNaN(od)){
     box.style.display = 'block';
     box.innerHTML = `${head}<div style="color:var(--text-secondary);">Belum ada bacaan OD untuk well ini.</div>`;
@@ -1242,7 +1255,25 @@ function ctrlSp(r,c){
   return (od-meanNc)/(meanPc-meanNc)*100;
 }
 
+function isTestInvalid(){ return document.getElementById('warnBanner').classList.contains('show'); }
+
 function recalc(){
+  recalcCore();
+  if(!isTestInvalid()) return;
+  // Ujian TIDAK SAH: kosongkan bacaan Plat S/P% & Plat Keputusan
+  document.querySelectorAll('#spPlateGrid .sp-well:not(.ctrl), #resPlateGrid .sp-well:not(.ctrl)').forEach(el=>{
+    el.className = 'sp-well';
+    const sn = el.querySelector('.sn');
+    el.textContent = '–';
+    if(sn) el.appendChild(sn);
+  });
+  document.querySelectorAll('#spPlateGrid .sp-well.ctrl').forEach(el=>{
+    el.textContent = el.classList.contains('ctrl-pc') ? 'PC' : 'NC';
+  });
+  document.querySelectorAll('.sum-box .n').forEach(el=>{ el.textContent = '0'; });
+}
+
+function recalcCore(){
   const getVal = (r,c)=>{
     const el = document.getElementById(`w_${ROWS[r]}${c}`);
     const v = parseFloat(el.value);
@@ -1340,5 +1371,11 @@ recalc();
 
 </div><!-- /moduleContent -->
 
+<script>
+// Mod offline: daftar service worker (hanya berfungsi melalui https / localhost)
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+</script>
 </body>
 </html>
